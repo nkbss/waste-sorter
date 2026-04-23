@@ -4,6 +4,7 @@ export interface ClassificationResult {
     item_name: string;
     category: WasteCategory;
     confidence: "High" | "Medium" | "Low";
+    score: number;
     reason: string;
     disposal_tips: string[];
     image_base64?: string;

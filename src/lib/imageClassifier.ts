@@ -63,13 +63,15 @@ function mapToCategory(predictions: Array<{ label: string; score: number }>): {
   reason: string;
   tips: string[];
   confidence: "High" | "Medium" | "Low";
+  score: number;
 } {
   for (const pred of predictions) {
     const label = pred.label.toLowerCase().replace(/_/g, " ");
     for (const rule of RULES) {
       if (rule.keywords.some((kw) => label.includes(kw))) {
-        const confidence = pred.score > 0.5 ? "High" : pred.score > 0.2 ? "Medium" : "Low";
-        return { category: rule.category, reason: rule.reason, tips: rule.tips, confidence };
+        const score = Math.round(pred.score * 100);
+        const confidence = score >= 50 ? "High" : score >= 20 ? "Medium" : "Low";
+        return { category: rule.category, reason: rule.reason, tips: rule.tips, confidence, score };
       }
     }
   }
@@ -82,6 +84,7 @@ function mapToCategory(predictions: Array<{ label: string; score: number }>): {
       "Consider reducing packaging waste",
     ],
     confidence: "Low",
+    score: 40,
   };
 }
 
@@ -94,12 +97,13 @@ export async function classifyImageBuffer(buffer: Buffer): Promise<Classificatio
   });
 
   const topLabel = predictions[0]?.label?.replace(/_/g, " ") ?? "unknown object";
-  const { category, reason, tips, confidence } = mapToCategory(predictions);
+  const { category, reason, tips, confidence, score } = mapToCategory(predictions);
 
   return {
     item_name: topLabel.split(",")[0].trim(),
     category,
     confidence,
+    score,
     reason,
     disposal_tips: tips,
   };
