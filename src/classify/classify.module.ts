@@ -1,0 +1,11 @@
+import { Module } from "@nestjs/common";
+import { ClassifyController } from "./classify.controller";
+import { ClassifyService } from "./classify.service";
+import { HistoryModule } from "../history/history.module";
+
+@Module({
+  imports: [HistoryModule],
+  controllers: [ClassifyController],
+  providers: [ClassifyService],
+})
+export class ClassifyModule {}

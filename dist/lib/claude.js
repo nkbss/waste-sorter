@@ -1,0 +1,45 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.classifyByImage = classifyByImage;
+exports.classifyByText = classifyByText;
+const sdk_1 = require("@anthropic-ai/sdk");
+const client = new sdk_1.default({ apiKey: process.env.ANTHROPIC_API_KEY });
+const MODEL = "claude-sonnet-4-6";
+const SYSTEM_PROMPT = `You are a waste classification assistant. Classify waste items for proper disposal. Always respond in valid JSON only — no markdown, no extra text.`;
+const SCHEMA = `{
+  "item_name": "<inferred item name>",
+  "category": "<Recyclable | Organic | Hazardous | General Waste | E-Waste | Unknown>",
+  "confidence": "<High | Medium | Low>",
+  "reason": "<2-3 sentence explanation>",
+  "disposal_tips": ["<tip 1>", "<tip 2>", "<tip 3>"]
+}`;
+async function callClaude(messages) {
+    const response = await client.messages.create({
+        model: MODEL,
+        max_tokens: 512,
+        system: SYSTEM_PROMPT,
+        messages,
+    });
+    const text = response.content[0].type === "text" ? response.content[0].text : "";
+    return JSON.parse(text);
+}
+function classifyByImage(base64Jpeg) {
+    return callClaude([
+        {
+            role: "user",
+            content: [
+                { type: "image", source: { type: "base64", media_type: "image/jpeg", data: base64Jpeg } },
+                { type: "text", text: `Classify the waste item in this image. Respond with:\n${SCHEMA}` },
+            ],
+        },
+    ]);
+}
+function classifyByText(itemName) {
+    return callClaude([
+        {
+            role: "user",
+            content: `Classify this waste item: "${itemName}"\nRespond with:\n${SCHEMA}`,
+        },
+    ]);
+}
+//# sourceMappingURL=claude.js.map
